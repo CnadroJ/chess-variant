@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chess-variant</title>
+<meta name="claude:search" content="Chess-variant, a chess variants site, currently playing Horde chess with switchable piece sets and board colours, a chess variant where White has 36 pawns and no king against Black's normal army. Play against the computer at three levels or pass-and-play on one device, with legal-move dots, move list and undo. An online mode connects to a self-hosted game server. Bevelled stone-tile battlefield in several themes; the horde are hooded ghoul pawns with glowing red eyes facing an army of iron and brass pieces.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--mortar:#3a2f28;--bg:#2a1d1a;--deep:#1a1210;--panel:#3a2924;--line:#553d34;--ink:#f6ecdc;--mute:#cdb9a3;--acc:#e5483b;--lt:#e4dccb;--dk:#998a72;--ok:#7fc08a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Cinzel,Georgia,serif;line-height:1.05;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:10px 16px;background:var(--line);font-weight:600}
+button:hover:not(:disabled){filter:brightness(1.15)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+header{background:var(--deep);padding:14px max(4vw,16px);display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;position:relative}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:10px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 10'%3E%3Ccircle cx='10' cy='3' r='2.4' fill='%23553d34'/%3E%3Cpath d='M6 10q1-4 4-5q3 1 4 5z' fill='%23553d34'/%3E%3C/svg%3E") repeat-x;background-size:20px 10px;opacity:.9}
+header h1{font-size:clamp(26px,4vw,36px);letter-spacing:.02em}
+header h1 span{color:var(--acc)}
+.brand{display:flex;align-items:center;gap:12px}
+.brand svg{width:clamp(34px,4.5vw,44px);height:auto;flex:none}
+.brand .var{font:600 14px/1 Inter,sans-serif;background:var(--panel);color:var(--lt);padding:6px 10px;border-radius:999px;white-space:nowrap}
+.tabs{display:flex;gap:6px;background:var(--panel);padding:5px;border-radius:14px;flex-wrap:wrap}
+.tabs button{background:transparent;min-height:40px;padding:8px 14px}
+.tabs button[aria-pressed=true]{background:var(--acc);color:#fff}
+main{display:grid;grid-template-columns:minmax(0,min(720px,calc(100vh - 120px))) minmax(280px,360px);gap:clamp(16px,3vw,36px);padding:clamp(16px,3vw,32px) max(4vw,16px);max-width:1240px;margin:0 auto;justify-content:center;align-items:start}
+.wrap{position:relative;width:100%;min-width:260px;justify-self:center}
+.frame{background:var(--mortar);padding:clamp(6px,1.2vw,12px);border-radius:20px 20px 20px 20px;box-shadow:0 0 0 3px var(--dk) inset,0 22px 40px -18px #000}
+.board{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer;display:grid;grid-template-columns:repeat(8,1fr);gap:clamp(2px,.45vw,4px);aspect-ratio:1;border-radius:10px;width:100%}
+.sq{position:relative;border:0;border-radius:clamp(3px,.7vw,7px);padding:0;min-height:0;background:var(--lt);display:block;aspect-ratio:1;box-shadow:inset 0 2px 0 rgba(255,255,255,.22),inset 0 -3px 0 rgba(0,0,0,.2)}
+.sq::before,.sq::after{border-radius:inherit}
+.sq.d{background:var(--dk)}
+button.sq:hover:not(:disabled){filter:none}
+.sq.last::before{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 3px var(--acc);opacity:.7}
+.sq.sel::before{content:"";position:absolute;inset:0;background:rgba(229,72,59,.28);box-shadow:inset 0 0 0 3px var(--acc)}
+.sq.chk::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(255,64,44,.95),rgba(255,64,44,0) 72%)}
+.sq.dot::after{content:"";position:absolute;left:41%;top:41%;width:18%;height:18%;border-radius:2px;transform:rotate(45deg);background:var(--acc);box-shadow:0 0 0 2px rgba(255,255,255,.55)}
+.sq.ring::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,var(--acc) 0 16%,transparent 16% 84%,var(--acc) 84%),linear-gradient(45deg,var(--acc) 0 16%,transparent 16% 84%,var(--acc) 84%);opacity:.9}
+.sq svg{position:absolute;inset:4%;width:92%;height:92%;filter:drop-shadow(0 3px 1px rgba(0,0,0,.35));pointer-events:none}
+.sq i{position:absolute;font:700 clamp(9px,1.3vw,12px)/1 Inter,sans-serif;font-style:normal;color:var(--dk);pointer-events:none}
+.sq.d i{color:var(--lt)}
+.sq i.f{right:4%;bottom:3%}.sq i.r{left:4%;top:3%}
+.w{color:#fbf3e4;--ps:#2b1d16;--pd:#7a5a44}
+.b{color:#2b1f1b;--ps:#0d0807;--pd:#cbb08e}
+.set-ghoul .w{color:#ece2c9;--ps:#1d120d;--pd:#8a6c50;--gem:#ff3b2f;--hole:#170907}
+.set-ghoul .b{color:#2c2826;--ps:#0b0807;--pd:#b08c52;--gem:#e2b24c;--hole:#0b0807}
+.nodots .sq.dot::after,.nodots .sq.ring::after{display:none}
+.nocoords .sq i{display:none}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.opts button{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px;background:var(--deep);border:2px solid transparent;padding:8px 10px;text-align:left;font-size:15px}
+.opts button[aria-pressed=true]{border-color:var(--acc)}
+.pv{display:flex;gap:2px;background:var(--lt);border-radius:8px;padding:3px}
+.pv svg{width:30px;height:30px}
+.mini{display:grid;grid-template-columns:1fr 1fr;width:32px;height:32px;border-radius:6px;overflow:hidden}
+.toggles{display:grid;gap:4px}
+.toggles label{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;cursor:pointer;font-size:15px}
+.toggles input{appearance:none;width:46px;height:26px;border-radius:13px;background:var(--deep);position:relative;cursor:pointer;flex:none;margin:0}
+.toggles input::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--mute);transition:transform .15s}
+.toggles input:checked{background:var(--acc)}
+.toggles input:checked::after{transform:translateX(20px);background:#fff}
+.over{position:absolute;inset:0;display:none;place-items:center;background:rgba(26,18,16,.72);border-radius:16px;padding:16px}
+.over.on{display:grid}
+.over>div{background:var(--panel);border-radius:18px;padding:24px 26px;text-align:center;max-width:340px;box-shadow:0 20px 40px -10px #000}
+.over h2{font-size:30px;margin-bottom:8px}
+.over p{margin:0 0 16px;color:var(--mute)}
+.promo{display:flex;gap:8px;justify-content:center;margin-top:6px}
+.promo button{width:68px;height:68px;padding:6px;background:var(--lt)}
+.promo svg{width:100%;height:100%}
+aside{display:grid;gap:16px}
+.card{background:var(--panel);border-radius:18px;padding:18px}
+.status{font-family:Cinzel,Georgia,serif;font-size:24px;font-weight:700;line-height:1.15}
+.sub{color:var(--mute);font-size:15px;margin-top:4px;min-height:1.5em}
+.force{display:grid;gap:10px;margin-top:14px}
+.force div{display:grid;grid-template-columns:5.5em 1fr 2.2em;align-items:center;gap:10px;font-size:14px;color:var(--mute)}
+.force b{font-weight:700;color:var(--ink);text-align:right}
+.bar{height:10px;border-radius:6px;background:var(--deep);overflow:hidden}
+.bar s{display:block;height:100%;background:var(--lt);border-radius:6px;transition:width .3s}
+.bar.k s{background:var(--acc)}
+label.t{display:block;font-size:14px;color:var(--mute);margin:12px 0 6px}
+label.t:first-child{margin-top:0}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--deep);padding:4px;border-radius:12px}
+.seg button{background:transparent;padding:8px 6px;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--line)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.row button{flex:1 1 auto}
+.go{background:var(--acc);color:#fff}
+input[type=text]{width:100%;min-height:44px;font-size:16px;border-radius:12px;border:2px solid var(--line);background:var(--deep);padding:8px 12px}
+.moves{max-height:220px;overflow:auto;display:grid;grid-template-columns:2.6em 1fr 1fr;gap:2px 8px;font-size:15px;margin-top:8px}
+.moves span{padding:2px 6px;border-radius:6px}
+.moves .n{color:var(--mute);text-align:right;padding-inline:0}
+.moves .cur{background:var(--line)}
+.muted{color:var(--mute);font-size:14px}
+.code{font:700 28px/1 Inter,sans-serif;letter-spacing:.12em;color:var(--acc)}
+[hidden]{display:none!important}
+a.brand{color:inherit;text-decoration:none;border-radius:12px}
+.band{padding:clamp(28px,4vw,64px) max(4vw,16px)}
+.hero-in{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:center}
+.hero h2{font-size:clamp(36px,5vw,52px);margin-bottom:14px}
+.hero p{font-size:17px;color:var(--mute);max-width:34em;margin:0}
+.hero-board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;padding:10px;background:var(--mortar);border-radius:18px;box-shadow:0 0 0 3px var(--dk) inset,0 40px 60px -30px #000;transform:perspective(1100px) rotateX(18deg) rotateZ(-3deg);width:100%;max-width:520px;justify-self:center}
+.hero-board div{aspect-ratio:1;border-radius:4px;background:var(--lt);position:relative;box-shadow:inset 0 2px 0 rgba(255,255,255,.22),inset 0 -3px 0 rgba(0,0,0,.2)}
+.hero-board div.d{background:var(--dk)}
+.hero-board svg{position:absolute;inset:5%;width:90%;height:90%;filter:drop-shadow(0 2px 1px rgba(0,0,0,.35))}
+.variants{background:var(--deep)}
+.variants>div{max-width:1240px;margin:0 auto}
+.variants h2{font-size:clamp(26px,3vw,34px);margin-bottom:20px}
+.vgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.vcard{background:var(--panel);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.vcard h3{font-size:23px}
+.vcard p{margin:0;color:var(--mute);flex:1;font-size:15px}
+.vcard .row{margin-top:4px}
+.vcard.soon{opacity:.62}
+.vicons{display:flex;gap:2px;background:var(--lt);border-radius:10px;padding:6px 8px;align-self:flex-start}
+.vicons svg{width:34px;height:34px}
+.tag{align-self:flex-start;font-size:13px;font-weight:700;padding:5px 12px;border-radius:999px;background:var(--deep);color:var(--mute)}
+.sheet{position:fixed;inset:0;background:rgba(10,7,6,.72);display:grid;place-items:center;padding:16px;z-index:40}
+.sheet-in{background:var(--panel);border-radius:20px;padding:24px;width:min(460px,100%);max-height:100%;overflow:auto;box-shadow:0 30px 60px -20px #000}
+.sheet h2{font-size:32px;margin-bottom:12px}
+@media(max-width:1000px){.vgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.hero-in{grid-template-columns:minmax(0,1fr)}.hero-board{max-width:420px}}
+@media(max-width:640px){.vgrid{grid-template-columns:minmax(0,1fr)}}
+.rules{background:var(--deep);padding:clamp(28px,4vw,56px) max(4vw,16px)}
+.rules>div{max-width:1240px;margin:0 auto}
+.rules h2{font-size:clamp(26px,3vw,34px);margin-bottom:20px}
+.vs{display:grid;grid-template-columns:minmax(0,36fr) minmax(0,16fr);gap:6px;margin-bottom:24px;font-weight:700}
+.vs div{padding:14px 16px;border-radius:12px}
+.vs div:first-child{background:var(--lt);color:#2b1f1b}
+.vs div:last-child{background:var(--acc);color:#fff;text-align:right}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(16px,2.5vw,32px)}
+.grid h3{font-size:19px;color:var(--lt);margin-bottom:6px}
+.grid p{margin:0;color:var(--mute);font-size:15px}
+footer{padding:18px 16px;text-align:center;color:var(--mute);font-size:14px;background:var(--deep);border-top:1px solid var(--panel)}
+.ghost{position:fixed;left:0;top:0;pointer-events:none;z-index:50;will-change:transform}
+.ghost svg{width:100%;height:100%;filter:drop-shadow(0 12px 8px rgba(0,0,0,.45))}
+.sq.lift svg{opacity:.28}
+.sq.hov{box-shadow:inset 0 0 0 4px var(--acc)}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.wrap{width:min(100%,640px)}.grid{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.tabs{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.tabs button{padding:8px 4px;font-size:14px}.grid{grid-template-columns:1fr}.vs{font-size:14px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="base"><rect x="21" y="80" width="58" height="11" rx="5"/></g>
+    <symbol id="P" viewBox="0 0 100 100"><g fill="currentColor" stroke="var(--ps)" stroke-width="3.5" stroke-linejoin="round">
+      <path d="M30 82C32 66 38 58 42 52h16c4 6 10 14 12 30z"/><circle cx="50" cy="32" r="14"/>
+      <rect x="34" y="45" width="32" height="9" rx="4.5"/><use href="#base"/></g></symbol>
+    <symbol id="R" viewBox="0 0 100 100"><g fill="currentColor" stroke="var(--ps)" stroke-width="3.5" stroke-linejoin="round">
+      <path d="M33 81l3-41h28l3 41z"/><path d="M27 16h10v8h7v-8h12v8h7v-8h10v20q0 6-6 6H33q-6 0-6-6z"/>
+      <path d="M37 58h26" fill="none" stroke="var(--pd)"/><use href="#base"/></g></symbol>
+    <symbol id="B" viewBox="0 0 100 100"><g fill="currentColor" stroke="var(--ps)" stroke-width="3.5" stroke-linejoin="round">
+      <path d="M33 81c4-10 9-16 11-21h12c2 5 7 11 11 21z"/><path d="M50 15c19 14 17 37 8 46H42c-9-9-11-32 8-46z"/>
+      <circle cx="50" cy="11" r="5"/><path d="M55 27l-9 15" fill="none" stroke="var(--pd)"/><use href="#base"/></g></symbol>
+    <symbol id="N" viewBox="0 0 100 100"><g fill="currentColor" stroke="var(--ps)" stroke-width="3.5" stroke-linejoin="round">
+      <path d="M30 82c-2-17 11-24 15-34-6 4-14 7-19 1-4-6 3-15 12-21l4-14 8 8c17 1 27 19 25 60z"/>
+      <circle cx="43" cy="31" r="3.2" fill="var(--pd)" stroke="none"/><path d="M61 30c6 12 6 30 4 44" fill="none" stroke="var(--pd)"/>
+      <use href="#base"/></g></symbol>
+    <symbol id="Q" viewBox="0 0 100 100"><g fill="currentColor" stroke="var(--ps)" stroke-width="3.5" stroke-linejoin="round">
+      <path d="M32 82c2-16 8-26 8-34h20c0 8 6 18 8 34z"/><path d="M29 45l-6-25 14 14 13-21 13 21 14-14-6 25z"/>
+      <circle cx="23" cy="18" r="5"/><circle cx="50" cy="11" r="5"/><circle cx="77" cy="18" r="5"/>
+      <rect x="29" y="43" width="42" height="8" rx="4"/><use href="#base"/></g></symbol>
+    <symbol id="K" viewBox="0 0 100 100"><g fill="currentColor" stroke="var(--ps)" stroke-width="3.5" stroke-linejoin="round">
+      <path d="M32 82c2-16 8-26 8-32h20c0 6 6 16 8 32z"/><path d="M30 48c-7-15 4-25 20-18 16-7 27 3 20 18z"/>
+      <path d="M50 5v22M41 13h18" fill="none" stroke-width="6" stroke-linecap="round"/>
+      <rect x="29" y="45" width="42" height="8" rx="4"/><use href="#base"/></g></symbol>
+    <g id="gbase"><path d="M22 80h56a4 4 0 0 1 4 4v3a4 4 0 0 1-4 4H22a4 4 0 0 1-4-4v-3a4 4 0 0 1 4-4z"/><path d="M25 85.5h50" fill="none" stroke="var(--pd)" stroke-width="2.5"/></g>
+    <!-- the Horde: hooded ghoul pawn -->
+    <symbol id="HP" viewBox="0 0 100 100"><g fill="currentColor" stroke="var(--ps)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M28 84L32 60C34 51 41 47 50 47C59 47 66 51 68 60L72 84L65 78L58 86L51 78L44 86L37 78Z"/>
+      <path d="M44 57L41 77M56 57L59 77" fill="none" stroke="var(--pd)" stroke-width="2.5"/>
+      <path d="M21 52L31 45L33 55Z"/><path d="M79 52L69 45L67 55Z"/>
+      <path d="M50 5C55 14 68 22 68 38C68 49 60 56 50 56C40 56 32 49 32 38C32 24 44 17 50 5Z"/>
+      <path d="M39 38C39 31 44 27 50 27C56 27 61 31 61 38C61 46 56 51 50 51C44 51 39 46 39 38Z" fill="var(--hole)" stroke="none"/>
+      <ellipse cx="50" cy="37.5" rx="10" ry="5" fill="var(--gem)" opacity=".25" stroke="none"/>
+      <path d="M41.5 34L49 38.5L42.5 40ZM58.5 34L51 38.5L57.5 40Z" fill="var(--gem)" stroke="none"/>
+      <path d="M44.5 44L46.5 49L48.5 44ZM51.5 44L53.5 49L55.5 44Z" fill="currentColor" stroke="none"/>
+      <path d="M17 91L23 82L33 80H67L77 82L83 91Z"/><path d="M40 85L44 88L48 85M60 84L63 88" fill="none" stroke="var(--pd)" stroke-width="2"/>
+    </g></symbol>
+    <!-- the Army: foot soldier -->
+    <symbol id="gP" viewBox="0 0 100 100"><g fill="currentColor" stroke="var(--ps)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M35 82C36 66 41 56 45 50H55C59 56 64 66 65 82Z"/>
+      <path d="M40 67H60" fill="none" stroke="var(--pd)" stroke-width="2.5"/>
+      <path d="M34 42C34 26 41 18 50 18C59 18 66 26 66 42Z"/>
+      <rect x="29" y="40" width="42" height="8" rx="4"/>
+      <path d="M50 20V39" fill="none" stroke="var(--pd)" stroke-width="2.5"/>
+      <circle cx="50" cy="30" r="3.5" fill="var(--gem)" stroke="none"/>
+      <use href="#gbase"/></g></symbol>
+    <symbol id="gR" viewBox="0 0 100 100"><g fill="currentColor" stroke="var(--ps)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M32 82L35 40H65L68 82Z"/>
+      <path d="M27 14H37V22H45V14H55V22H63V14H73V34Q73 40 67 40H33Q27 40 27 34Z"/>
+      <path d="M44 82V70A6 6 0 0 1 56 70V82Z" fill="var(--hole)" stroke="none"/>
+      <path d="M35 53H65" fill="none" stroke="var(--pd)" stroke-width="2.5"/>
+      <circle cx="50" cy="31" r="3.5" fill="var(--gem)" stroke="none"/>
+      <use href="#gbase"/></g></symbol>
+    <symbol id="gB" viewBox="0 0 100 100"><g fill="currentColor" stroke="var(--ps)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M34 82C38 70 42 64 44 60H56C58 64 62 70 66 82Z"/>
+      <path d="M50 13C70 27 68 48 59 60H41C32 48 30 27 50 13Z"/>
+      <path d="M57 25L45 44" fill="none" stroke="var(--hole)" stroke-width="4.5"/>
+      <rect x="37" y="57" width="26" height="7" rx="3.5"/>
+      <circle cx="50" cy="9" r="4.5" fill="var(--gem)"/>
+      <path d="M42 72H58" fill="none" stroke="var(--pd)" stroke-width="2.5"/>
+      <use href="#gbase"/></g></symbol>
+    <symbol id="gN" viewBox="0 0 100 100"><g fill="currentColor" stroke="var(--ps)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M30 82C28 66 40 58 45 48C38 52 30 55 25 49C21 43 28 35 37 29L40 13L48 22L54 11L58 23C72 28 78 46 74 82Z"/>
+      <path d="M60 29C68 41 68 60 66 76" fill="none" stroke="var(--pd)" stroke-width="2.5"/>
+      <path d="M34 38L46 44" fill="none" stroke="var(--pd)" stroke-width="2.5"/>
+      <circle cx="28" cy="45" r="2" fill="var(--hole)" stroke="none"/>
+      <path d="M38 31L46 29L43 35Z" fill="var(--gem)" stroke="none"/>
+      <use href="#gbase"/></g></symbol>
+    <symbol id="gQ" viewBox="0 0 100 100"><g fill="currentColor" stroke="var(--ps)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M32 82C34 66 40 58 41 50H59C60 58 66 66 68 82Z"/>
+      <path d="M29 46L22 18L37 32L50 10L63 32L78 18L71 46Z"/>
+      <circle cx="22" cy="16" r="4.5"/><circle cx="50" cy="8" r="4.5"/><circle cx="78" cy="16" r="4.5"/>
+      <rect x="28" y="44" width="44" height="8" rx="4"/>
+      <circle cx="50" cy="35" r="4" fill="var(--gem)" stroke="none"/>
+      <path d="M40 66Q50 72 60 66" fill="none" stroke="var(--pd)" stroke-width="2.5"/>
+      <use href="#gbase"/></g></symbol>
+    <symbol id="gK" viewBox="0 0 100 100"><g fill="currentColor" stroke="var(--ps)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M32 82C34 66 40 58 41 52H59C60 58 66 66 68 82Z"/>
+      <path d="M28 50C22 36 32 24 50 30C68 24 78 36 72 50Z"/>
+      <path d="M50 4V26M41 12H59" fill="none" stroke-width="7"/>
+      <path d="M50 5.5V24.5M42.5 12H57.5" fill="none" stroke="var(--gem)" stroke-width="2.5"/>
+      <rect x="28" y="47" width="44" height="8" rx="4"/>
+      <circle cx="50" cy="40" r="4" fill="var(--gem)" stroke="none"/>
+      <path d="M40 68Q50 74 60 68" fill="none" stroke="var(--pd)" stroke-width="2.5"/>
+      <use href="#gbase"/></g></symbol>
+  </defs>
+</svg>
+
+<header>
+  <a class="brand" href="#" id="homeLink" aria-label="Chess-variant home">
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <path d="M10 6h7v6h4V6h6v6h4V6h7v12l-4 4v14l4 4v4H10v-4l4-4V22l-4-4z" fill="var(--acc)"/>
+      <path d="M26 6l-3 10 5 6-6 9 4 7-3 6" fill="none" stroke="#1a1210" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M14 22h20" stroke="#1a1210" stroke-width="2" opacity=".5"/>
+    </svg>
+    <h1>Chess-<span>variant</span></h1>
+    <span class="var">Horde</span>
+  </a>
+  <nav class="tabs" aria-label="Game mode">
+    <button id="m-ai" data-mode="ai">Vs computer</button>
+    <button id="m-local" data-mode="local">Pass and play</button>
+    <button id="m-online" data-mode="online">Online</button>
+    <button id="m-style">Styles</button>
+  </nav>
+</header>
+
+<div id="home">
+  <section class="hero band">
+    <div class="hero-in">
+      <div>
+        <h2>Chess with a twist</h2>
+        <p>Pick a variant, then play the computer, a friend on the same device, or someone online.</p>
+        <div class="row" style="margin-top:22px;max-width:420px">
+          <button class="go" id="heroPlay">Play Horde</button>
+          <button id="heroCont" hidden>Continue your game</button>
+        </div>
+      </div>
+      <div class="hero-board" id="heroBoard" aria-hidden="true"></div>
+    </div>
+  </section>
+  <section class="variants band">
+    <div>
+      <h2>Choose a variant</h2>
+      <div class="vgrid" id="vgrid"></div>
+    </div>
+  </section>
+</div>
+
+<div class="sheet" id="setup" hidden>
+  <div class="sheet-in" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+    <h2 id="setupTitle">Horde</h2>
+    <label class="t">How do you want to play?</label>
+    <div class="seg" id="su-mode">
+      <button data-v="ai">Vs computer</button><button data-v="local">Pass and play</button><button data-v="online">Online</button>
+    </div>
+    <div id="su-ai">
+      <label class="t">Play as</label>
+      <div class="seg" id="su-side"><button data-v="w">Horde (white)</button><button data-v="b">Army (black)</button></div>
+      <label class="t">Computer strength</label>
+      <div class="seg" id="su-level"><button data-v="easy">Easy</button><button data-v="medium">Medium</button><button data-v="hard">Hard</button></div>
+    </div>
+    <p class="muted" id="su-note" style="margin:14px 0 0"></p>
+    <div class="row"><button class="go" id="su-start">Start game</button><button id="su-cancel">Cancel</button></div>
+  </div>
+</div>
+
+<div id="gameView" hidden>
+<main>
+  <div class="wrap">
+    <div class="frame"><div class="board" id="board" role="grid" aria-label="Chess board"></div></div>
+    <div class="over" id="over"><div id="overBox"></div></div>
+  </div>
+
+  <aside>
+    <section class="card">
+      <div class="status" id="status">White to move</div>
+      <div class="sub" id="sub"></div>
+      <div class="force">
+        <div>Horde <span class="bar"><s id="hb"></s></span><b id="hn">36</b></div>
+        <div>Army <span class="bar k"><s id="ab"></s></span><b id="an">16</b></div>
+      </div>
+    </section>
+
+    <section class="card" id="p-ai">
+      <label class="t">Play as</label>
+      <div class="seg" id="side">
+        <button id="s-w" data-v="w">Horde (white)</button>
+        <button id="s-b" data-v="b">Army (black)</button>
+      </div>
+      <label class="t">Computer strength</label>
+      <div class="seg" id="level">
+        <button id="l-easy" data-v="easy">Easy</button>
+        <button id="l-medium" data-v="medium">Medium</button>
+        <button id="l-hard" data-v="hard">Hard</button>
+      </div>
+    </section>
+
+    <section class="card" id="p-online" hidden>
+      <label class="t" for="srv">Server address</label>
+      <input type="text" id="srv" placeholder="wss://your-server.example.com" autocomplete="off" spellcheck="false">
+      <div id="lobby">
+        <div class="row"><button class="go" id="create">Create game</button></div>
+        <label class="t" for="code">Or join with a code</label>
+        <div class="row" style="margin-top:0;flex-wrap:nowrap"><input type="text" id="code" placeholder="ABCDE" maxlength="8" autocomplete="off" style="text-transform:uppercase"><button id="join">Join</button></div>
+      </div>
+      <div id="room" hidden><div class="muted">Game code</div><div class="code" id="roomCode"></div></div>
+      <p class="muted" id="netMsg" style="margin:12px 0 0">Online play needs a game server you host. Enter its address, then create a game and send the code to a friend.</p>
+    </section>
+
+    <section class="card" id="p-style" hidden>
+      <label class="t">Piece set</label>
+      <div class="opts" id="sets"></div>
+      <label class="t">Battlefield</label>
+      <div class="opts" id="boards"></div>
+      <label class="t">Options</label>
+      <div class="toggles">
+        <label for="o-dots">Move hints <input type="checkbox" id="o-dots"></label>
+        <label for="o-coords">Square labels <input type="checkbox" id="o-coords"></label>
+        <label for="o-anim">Piece motion <input type="checkbox" id="o-anim"></label>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row" style="margin-top:0">
+        <button class="go" id="new">New game</button>
+        <button id="undo">Undo</button>
+        <button id="flip">Flip board</button>
+        <button id="resign" hidden>Resign</button>
+      </div>
+      <div class="moves" id="moves" aria-label="Moves"></div>
+    </section>
+  </aside>
+</main>
+
+<section class="rules">
+  <div>
+    <h2>How Horde works</h2>
+    <div class="vs"><div>The Horde: 36 pawns, no king</div><div>The Army: 16 pieces</div></div>
+    <div class="grid">
+      <div><h3>Horde wins</h3><p>White wins by checkmating Black's king, the same as in normal chess.</p></div>
+      <div><h3>Army wins</h3><p>Black wins by capturing every white pawn and every piece those pawns promote into.</p></div>
+      <div><h3>Pawn rules</h3><p>White pawns on the first rank may move two squares, just like pawns on the second. Promotion and en passant work as usual.</p></div>
+      <div><h3>Draws</h3><p>Stalemate, threefold repetition and 50 moves without a capture or pawn move are draws. Only Black can castle.</p></div>
+    </div>
+  </div>
+</section>
+</div>
+<footer>Chess-variant · play the computer, a friend on this device, or online through your own server</footer>
+
+<script>
+/*
+ * horde.js — rules engine for Horde chess.
+ * Works in the browser (window.Horde) and in Node (require('./horde.js')).
+ *
+ * Horde rules (as commonly played online):
+ *  - White ("the Horde") has 36 pawns and no king. White wins by checkmating Black.
+ *  - Black ("the Army") has the normal 16 pieces. Black wins by capturing every white unit.
+ *  - White pawns on the 1st rank may move two squares, like pawns on the 2nd rank.
+ *  - Promotion, castling (Black only) and en passant work as in normal chess.
+ *  - Stalemate, the 50-move rule and threefold repetition are draws.
+ */
+(function (root) {
+  'use strict';
+
+  const START = 'rnbqkbnr/pppppppp/8/1PP2PP1/PPPPPPPP/PPPPPPPP/PPPPPPPP/PPPPPPPP w kq - 0 1';
+  const VAL = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
+  const N_OFF = [[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [-1, 2]];
+  const K_OFF = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
+  const B_DIR = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
+  const R_DIR = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+  const sq = (f, r) => r * 8 + f;
+  const F = s => s & 7;
+  const R = s => s >> 3;
+  const color = p => (p ? (p === p.toUpperCase() ? 'w' : 'b') : null);
+  const name = s => 'abcdefgh'[F(s)] + (R(s) + 1);
+  const parseSq = n => sq(n.charCodeAt(0) - 97, +n[1] - 1);
+  const on = (f, r) => f >= 0 && f < 8 && r >= 0 && r < 8;
+
+  function fromFEN(fen) {
+    const [pl, turn, cas, ep, half, full] = fen.trim().split(/\s+/);
+    const b = Array(64).fill('');
+    const rows = pl.split('/');
+    for (let i = 0; i < 8; i++) {
+      let f = 0;
+      for (const c of rows[i]) {
+        if (/\d/.test(c)) f += +c;
+        else { b[sq(f, 7 - i)] = c; f++; }
+      }
+    }
+    return {
+      b,
+      turn: turn === 'b' ? 'b' : 'w',
+      cas: (cas || '').replace(/[^kq]/g, ''), // only Black can castle
+      ep: ep && ep !== '-' ? parseSq(ep) : -1,
+      half: +half || 0,
+      full: +full || 1
+    };
+  }
+
+  function toFEN(s) {
+    const rows = [];
+    for (let r = 7; r >= 0; r--) {
+      let row = '', e = 0;
+      for (let f = 0; f < 8; f++) {
+        const p = s.b[sq(f, r)];
+        if (!p) e++;
+        else { if (e) { row += e; e = 0; } row += p; }
+      }
+      if (e) row += e;
+      rows.push(row);
+    }
+    return rows.join('/') + ' ' + s.turn + ' ' + (s.cas || '-') + ' ' +
+      (s.ep >= 0 ? name(s.ep) : '-') + ' ' + s.half + ' ' + s.full;
+  }
+
+  // Is square t attacked by side `by`?
+  function attacked(b, t, by) {
+    const f = F(t), r = R(t);
+    const W = by === 'w';
+    const P = W ? 'P' : 'p', N = W ? 'N' : 'n', B = W ? 'B' : 'b', Rk = W ? 'R' : 'r', Q = W ? 'Q' : 'q', K = W ? 'K' : 'k';
+    const pr = W ? r - 1 : r + 1;
+    if (pr >= 0 && pr < 8) {
+      if (f > 0 && b[sq(f - 1, pr)] === P) return true;
+      if (f < 7 && b[sq(f + 1, pr)] === P) return true;
+    }
+    for (const [df, dr] of N_OFF) if (on(f + df, r + dr) && b[sq(f + df, r + dr)] === N) return true;
+    for (const [df, dr] of K_OFF) if (on(f + df, r + dr) && b[sq(f + df, r + dr)] === K) return true;
+    for (const [df, dr] of B_DIR) {
+      let nf = f + df, nr = r + dr;
+      while (on(nf, nr)) {
+        const p = b[sq(nf, nr)];
+        if (p) { if (p === B || p === Q) return true; break; }
+        nf += df; nr += dr;
+      }
+    }
+    for (const [df, dr] of R_DIR) {
+      let nf = f + df, nr = r + dr;
+      while (on(nf, nr)) {
+        const p = b[sq(nf, nr)];
+        if (p) { if (p === Rk || p === Q) return true; break; }
+        nf += df; nr += dr;
+      }
+    }
+    return false;
+  }
+
+  const kingSq = b => b.indexOf('k');
+  const hasWhite = b => b.some(p => p && p === p.toUpperCase());
+
+  function pseudo(s) {
+    const { b, turn } = s, W = turn === 'w', mv = [];
+    const own = p => p && color(p) === turn;
+    const enemy = p => p && color(p) !== turn;
+    for (let from = 0; from < 64; from++) {
+      const p = b[from];
+      if (!own(p)) continue;
+      const t = p.toLowerCase(), f = F(from), r = R(from);
+      if (t === 'p') {
+        const d = W ? 1 : -1, last = W ? 7 : 0, nr = r + d;
+        if (nr < 0 || nr > 7) continue;
+        const add = (to, flag) => {
+          if (R(to) === last) for (const pr of 'qrbn') mv.push({ from, to, promo: pr, flag });
+          else mv.push({ from, to, flag });
+        };
+        const one = sq(f, nr);
+        if (!b[one]) {
+          add(one);
+          const canDouble = W ? (r === 0 || r === 1) : r === 6;
+          if (canDouble && !b[sq(f, r + 2 * d)]) mv.push({ from, to: sq(f, r + 2 * d), flag: 'd' });
+        }
+        for (const df of [-1, 1]) {
+          if (!on(f + df, nr)) continue;
+          const to = sq(f + df, nr);
+          if (enemy(b[to])) add(to);
+          else if (to === s.ep) mv.push({ from, to, flag: 'e' });
+        }
+      } else if (t === 'n' || t === 'k') {
+        for (const [df, dr] of t === 'n' ? N_OFF : K_OFF) {
+          if (!on(f + df, r + dr)) continue;
+          const to = sq(f + df, r + dr);
+          if (!own(b[to])) mv.push({ from, to });
+        }
+        if (t === 'k' && !W && from === 60) {
+          if (s.cas.includes('k') && b[63] === 'r' && !b[61] && !b[62] &&
+            !attacked(b, 60, 'w') && !attacked(b, 61, 'w') && !attacked(b, 62, 'w'))
+            mv.push({ from, to: 62, flag: 'k' });
+          if (s.cas.includes('q') && b[56] === 'r' && !b[57] && !b[58] && !b[59] &&
+            !attacked(b, 60, 'w') && !attacked(b, 59, 'w') && !attacked(b, 58, 'w'))
+            mv.push({ from, to: 58, flag: 'q' });
+        }
+      } else {
+        const dirs = t === 'b' ? B_DIR : t === 'r' ? R_DIR : B_DIR.concat(R_DIR);
+        for (const [df, dr] of dirs) {
+          let nf = f + df, nr = r + dr;
+          while (on(nf, nr)) {
+            const to = sq(nf, nr);
+            if (own(b[to])) break;
+            mv.push({ from, to });
+            if (b[to]) break;
+            nf += df; nr += dr;
+          }
+        }
+      }
+    }
+    return mv;
+  }
+
+  function make(s, m) {
+    const b = s.b.slice(), p = b[m.from], W = s.turn === 'w', t = p.toLowerCase();
+    let cap = b[m.to];
+    b[m.to] = m.promo ? (W ? m.promo.toUpperCase() : m.promo) : p;
+    b[m.from] = '';
+    if (m.flag === 'e') { const c = m.to + (W ? -8 : 8); cap = b[c]; b[c] = ''; }
+    if (m.flag === 'k') { b[61] = b[63]; b[63] = ''; }
+    if (m.flag === 'q') { b[59] = b[56]; b[56] = ''; }
+    let cas = s.cas;
+    if (p === 'k') cas = '';
+    if (m.from === 63 || m.to === 63) cas = cas.replace('k', '');
+    if (m.from === 56 || m.to === 56) cas = cas.replace('q', '');
+    return {
+      b,
+      turn: W ? 'b' : 'w',
+      cas,
+      ep: m.flag === 'd' ? (m.from + m.to) >> 1 : -1,
+      half: t === 'p' || cap ? 0 : s.half + 1,
+      full: s.full + (W ? 0 : 1),
+      cap
+    };
+  }
+
+  function inCheck(s) {
+    if (s.turn !== 'b') return false; // the Horde has no king
+    const k = kingSq(s.b);
+    return k >= 0 && attacked(s.b, k, 'w');
+  }
+
+  function legal(s) {
+    const mv = pseudo(s);
+    if (s.turn === 'w') return mv;
+    return mv.filter(m => {
+      const n = make(s, m);
+      return !attacked(n.b, kingSq(n.b), 'w');
+    });
+  }
+
+  // Result of a position, ignoring repetition (Game tracks that).
+  function status(s, moves) {
+    if (!hasWhite(s.b)) return { over: true, winner: 'b', reason: 'The horde has been wiped out' };
+    moves = moves || legal(s);
+    if (!moves.length) {
+      if (inCheck(s)) return { over: true, winner: 'w', reason: 'Checkmate' };
+      return { over: true, winner: null, reason: 'Stalemate' };
+    }
+    if (s.half >= 100) return { over: true, winner: null, reason: '50 moves without a capture or pawn move' };
+    return { over: false, check: inCheck(s) };
+  }
+
+  function san(s, m, moves) {
+    const p = s.b[m.from], t = p.toLowerCase();
+    let out;
+    if (m.flag === 'k') out = 'O-O';
+    else if (m.flag === 'q') out = 'O-O-O';
+    else {
+      const cap = s.b[m.to] || m.flag === 'e';
+      if (t === 'p') {
+        out = (cap ? 'abcdefgh'[F(m.from)] + 'x' : '') + name(m.to) + (m.promo ? '=' + m.promo.toUpperCase() : '');
+      } else {
+        const amb = moves.filter(o => o.to === m.to && o.from !== m.from && s.b[o.from] === p);
+        let d = '';
+        if (amb.length) {
+          const sameF = amb.some(o => F(o.from) === F(m.from));
+          const sameR = amb.some(o => R(o.from) === R(m.from));
+          d = !sameF ? 'abcdefgh'[F(m.from)] : !sameR ? String(R(m.from) + 1) : name(m.from);
+        }
+        out = t.toUpperCase() + d + (cap ? 'x' : '') + name(m.to);
+      }
+    }
+    const n = make(s, m);
+    if (inCheck(n)) out += legal(n).length ? '+' : '#';
+    return out;
+  }
+
+  const toUci = m => name(m.from) + name(m.to) + (m.promo || '');
+  function parseUci(u) {
+    if (typeof u !== 'string' || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(u)) return null;
+    return { from: parseSq(u.slice(0, 2)), to: parseSq(u.slice(2, 4)), promo: u[4] || undefined };
+  }
+  const posKey = s => toFEN(s).split(' ').slice(0, 4).join(' ');
+
+  class Game {
+    constructor(fen) { this.reset(fen || START); }
+    reset(fen) {
+      this.startFen = fen || START;
+      this.s = fromFEN(this.startFen);
+      this.past = [];   // previous states
+      this.log = [];    // [{from,to,promo,flag,san,uci,cap}]
+      this.keys = [posKey(this.s)];
+      this.result = null; // set by resign / external result
+    }
+    get turn() { return this.s.turn; }
+    moves() { return legal(this.s); }
+    // m: {from,to,promo} with square indexes, or a UCI string like "e2e4" / "a7a8q"
+    move(m) {
+      if (this.status().over) return null;
+      if (typeof m === 'string') m = parseUci(m);
+      if (!m) return null;
+      const all = legal(this.s);
+      const lm = all.find(x => x.from === m.from && x.to === m.to && (x.promo || '') === (m.promo || ''));
+      if (!lm) return null;
+      const entry = Object.assign({}, lm, { san: san(this.s, lm, all), uci: toUci(lm), cap: this.s.b[lm.to] || (lm.flag === 'e' ? (this.s.turn === 'w' ? 'p' : 'P') : '') });
+      this.past.push(this.s);
+      this.s = make(this.s, lm);
+      this.keys.push(posKey(this.s));
+      this.log.push(entry);
+      return entry;
+    }
+    undo() {
+      if (!this.past.length) return false;
+      this.s = this.past.pop();
+      this.keys.pop();
+      this.log.pop();
+      this.result = null;
+      return true;
+    }
+    status() {
+      if (this.result) return Object.assign({ over: true }, this.result);
+      const st = status(this.s);
+      if (st.over) return st;
+      const k = this.keys[this.keys.length - 1];
+      if (this.keys.filter(x => x === k).length >= 3) return { over: true, winner: null, reason: 'Threefold repetition' };
+      return st;
+    }
+    resign(color) { this.result = { winner: color === 'w' ? 'b' : 'w', reason: (color === 'w' ? 'White' : 'Black') + ' resigned' }; }
+    fen() { return toFEN(this.s); }
+    history() { return this.log.map(e => e.uci); }
+    static fromMoves(list, fen) {
+      const g = new Game(fen);
+      for (const u of list || []) if (!g.move(u)) break;
+      return g;
+    }
+  }
+
+  const Horde = {
+    START, VAL, Game,
+    color, name, parseSq, toUci, parseUci,
+    // low-level helpers, used by the AI
+    _: { fromFEN, toFEN, legal, make, inCheck, status, attacked, hasWhite, kingSq, F, R, sq }
+  };
+
+  if (typeof module === 'object' && module.exports) module.exports = Horde;
+  else root.Horde = Horde;
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
+<script>
+/* Computer opponent: alpha-beta search with quiescence, time-limited iterative deepening. */
+const AI = (function () {
+  const { legal, make, inCheck, hasWhite, F, R } = Horde._;
+  const VAL = Horde.VAL;
+  const MATE = 100000;
+  const STOP = {};
+  // advancement bonus by rank, from the pawn's own point of view
+  const ADV = [0, 0, 4, 10, 20, 34, 60, 0];
+  const CENTER = [0, 2, 5, 8, 8, 5, 2, 0];
+
+  function evaluate(s) { // from White's point of view
+    const b = s.b;
+    let sc = 0, white = 0;
+    for (let i = 0; i < 64; i++) {
+      const p = b[i];
+      if (!p) continue;
+      const t = p.toLowerCase(), f = F(i), r = R(i);
+      if (p !== t) { // white
+        white++;
+        let v = VAL[t];
+        if (t === 'p') {
+          v += ADV[r];
+          if (r > 0 && ((f > 0 && b[i - 9] === 'P') || (f < 7 && b[i - 7] === 'P'))) v += 6; // protected
+          if (r < 7 && b[i + 8] === 'P') v -= 4; // doubled-up block
+        } else v += CENTER[f] + CENTER[r];
+        sc += v;
+      } else {
+        let v = VAL[t];
+        if (t === 'p') v += ADV[7 - r];
+        else if (t !== 'k') v += CENTER[f] + CENTER[r];
+        sc -= v;
+      }
+    }
+    if (!white) return -MATE;
+    return sc;
+  }
+
+  function order(s, moves, best) {
+    const b = s.b;
+    for (const m of moves) {
+      let k = 0;
+      const cap = b[m.to];
+      if (cap) k += 10 * VAL[cap.toLowerCase()] - VAL[b[m.from].toLowerCase()] / 10 + 1000;
+      if (m.promo) k += m.promo === 'q' ? 9000 : 100;
+      if (best && m.from === best.from && m.to === best.to && m.promo === best.promo) k += 1e6;
+      m.k = k;
+    }
+    return moves.sort((a, c) => c.k - a.k);
+  }
+
+  function terminal(s, moves, ply) {
+    if (!hasWhite(s.b)) return -(MATE - ply); // only happens with White to move
+    if (!moves.length) return inCheck(s) ? -(MATE - ply) : 0;
+    return null;
+  }
+
+  function quiesce(s, alpha, beta, ply, ctx, qd) {
+    if ((++ctx.nodes & 1023) === 0 && Date.now() > ctx.end) throw STOP;
+    const moves = legal(s);
+    const t = terminal(s, moves, ply);
+    if (t !== null) return t;
+    const sign = s.turn === 'w' ? 1 : -1;
+    const stand = sign * evaluate(s);
+    if (stand >= beta) return stand;
+    if (stand > alpha) alpha = stand;
+    if (qd >= 6) return stand;
+    const caps = order(s, moves.filter(m => s.b[m.to] || m.flag === 'e' || m.promo === 'q'));
+    for (const m of caps) {
+      const v = -quiesce(make(s, m), -beta, -alpha, ply + 1, ctx, qd + 1);
+      if (v >= beta) return v;
+      if (v > alpha) alpha = v;
+    }
+    return alpha;
+  }
+
+  function search(s, depth, alpha, beta, ply, ctx) {
+    if ((++ctx.nodes & 1023) === 0 && Date.now() > ctx.end) throw STOP;
+    const moves = legal(s);
+    const t = terminal(s, moves, ply);
+    if (t !== null) return t;
+    if (depth <= 0) return quiesce(s, alpha, beta, ply, ctx, 0);
+    let best = -Infinity;
+    for (const m of order(s, moves)) {
+      if (m.promo && m.promo !== 'q' && m.promo !== 'n') continue;
+      const v = -search(make(s, m), depth - 1, -beta, -alpha, ply + 1, ctx);
+      if (v > best) best = v;
+      if (v > alpha) alpha = v;
+      if (alpha >= beta) break;
+    }
+    return best;
+  }
+
+  const LEVELS = {
+    easy: { time: 300, depth: 1, noise: 120 },
+    medium: { time: 900, depth: 3, noise: 15 },
+    hard: { time: 2500, depth: 8, noise: 0 }
+  };
+
+  function best(s, level) {
+    const L = LEVELS[level] || LEVELS.medium;
+    const ctx = { nodes: 0, end: Date.now() + L.time };
+    let root = legal(s).filter(m => !m.promo || m.promo === 'q' || m.promo === 'n');
+    if (!root.length) return null;
+    let bestMove = root[0], scores = new Map();
+    for (let d = 1; d <= L.depth; d++) {
+      try {
+        let alpha = -Infinity, cur = null;
+        const sc = new Map();
+        for (const m of order(s, root, bestMove)) {
+          const v = -search(make(s, m), d - 1, -Infinity, -alpha, 1, ctx);
+          sc.set(m, v);
+          if (v > alpha) { alpha = v; cur = m; }
+        }
+        bestMove = cur || bestMove;
+        scores = sc;
+        if (alpha > MATE - 100) break;
+      } catch (e) {
+        if (e !== STOP) throw e;
+        break;
+      }
+    }
+    if (L.noise && scores.size) {
+      let pick = bestMove, top = -Infinity;
+      for (const [m, v] of scores) {
+        const n = v + Math.random() * L.noise;
+        if (n > top) { top = n; pick = m; }
+      }
+      bestMove = pick;
+    }
+    return { from: bestMove.from, to: bestMove.to, promo: bestMove.promo };
+  }
+
+  return { best, evaluate };
+})();
+
+</script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const KEY = 'horde-chess-v1';
+const PIECE = {p:'P',n:'N',b:'B',r:'R',q:'Q',k:'K'};
+const NAMES = {p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'};
+const SETS = [{id:'classic', name:'Carved'}, {id:'ghoul', name:'Ghoul horde'}];
+const BOARDS = [
+  {id:'bonefield', name:'Bonefield', lt:'#e4dccb', dk:'#998a72', mortar:'#3a2f28'},
+  {id:'ember', name:'Ember keep', lt:'#ebcaa6', dk:'#8f3b2e', mortar:'#2a1411'},
+  {id:'frost', name:'Frost moor', lt:'#dce5e8', dk:'#6a8494', mortar:'#1d282f'},
+  {id:'night', name:'Night siege', lt:'#9894b3', dk:'#3f3b5c', mortar:'#15131e'},
+  {id:'ash', name:'Ashen ruins', lt:'#cfcac3', dk:'#57514c', mortar:'#1c1a18'},
+  {id:'blood', name:'Blood moon', lt:'#e6b6a2', dk:'#6c2230', mortar:'#1c0a0d'}
+];
+let style = {set:'classic', board:'bonefield', dots:true, coords:true, anim:true};
+try { Object.assign(style, JSON.parse(localStorage.getItem('horde-chess-style')) || {}); } catch (e) {}
+const pieceSvg = (p, set) => {
+  const ghoul = (set || style.set) === 'ghoul', t = PIECE[p.toLowerCase()];
+  const id = ghoul ? (p === 'P' ? 'HP' : 'g' + t) : t;
+  return `<svg viewBox="0 0 100 100" class="${p===p.toUpperCase()?'w':'b'}"><use href="#${id}"/></svg>`;
+};
+function applyStyle() {
+  const b = BOARDS.find(x => x.id === style.board) || BOARDS[0];
+  const root = document.documentElement.style;
+  root.setProperty('--lt', b.lt); root.setProperty('--dk', b.dk); root.setProperty('--mortar', b.mortar);
+  const cl = document.body.classList;
+  cl.toggle('set-ghoul', style.set === 'ghoul');
+  cl.toggle('nodots', !style.dots);
+  cl.toggle('nocoords', !style.coords);
+  try { localStorage.setItem('horde-chess-style', JSON.stringify(style)); } catch (e) {}
+  $('#sets').innerHTML = SETS.map(s => `<button data-set="${s.id}" aria-pressed="${style.set === s.id}"><span class="pv set-${s.id}">${pieceSvg('P', s.id)}${pieceSvg('n', s.id)}</span>${s.name}</button>`).join('');
+  $('#boards').innerHTML = BOARDS.map(x => `<button data-board="${x.id}" aria-pressed="${style.board === x.id}"><span class="mini"><i style="background:${x.lt}"></i><i style="background:${x.dk}"></i><i style="background:${x.dk}"></i><i style="background:${x.lt}"></i></span>${x.name}</button>`).join('');
+  $('#o-dots').checked = style.dots; $('#o-coords').checked = style.coords; $('#o-anim').checked = style.anim;
+}
+
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+
+const S = {
+  mode: saved.mode || 'ai',
+  human: saved.human || 'w',
+  level: saved.level || 'medium',
+  flip: false,
+  sel: null,
+  thinking: false,
+  token: 0,
+  game: (() => { const g = Horde.Game.fromMoves(saved.moves || []); if (saved.result) g.result = saved.result; return g; })(),
+  promo: null,
+  // online
+  ws: null, myColor: null, room: null, srv: saved.srv || ''
+};
+if (S.mode === 'online') S.mode = 'ai';
+S.flip = S.mode === 'ai' && S.human === 'b';
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify({mode:S.mode, human:S.human, level:S.level, moves:S.mode==='online'?[]:S.game.history(), result:S.mode==='online'?null:S.game.result, srv:S.srv})); } catch (e) {}
+}
+window.claude?.hot?.snapshot?.(() => ({mode:S.mode, human:S.human, level:S.level, moves:S.game.history()}));
+
+function myTurn() {
+  const t = S.game.turn;
+  if (S.game.status().over || S.thinking || S.promo) return false;
+  if (S.mode === 'local') return true;
+  if (S.mode === 'ai') return t === S.human;
+  return S.ws && S.ws.readyState === 1 && S.myColor === t && S.room;
+}
+
+/* ---------- drawing ---------- */
+function draw() {
+  const g = S.game, b = g.s.b, st = g.status();
+  const last = g.log[g.log.length - 1];
+  const targets = S.sel !== null ? g.moves().filter(m => m.from === S.sel) : [];
+  const kingChk = st.check ? b.indexOf('k') : -1;
+  let html = '';
+  for (let row = 0; row < 8; row++) for (let col = 0; col < 8; col++) {
+    const r = S.flip ? row : 7 - row, f = S.flip ? 7 - col : col, i = r * 8 + f;
+    const p = b[i], dark = (r + f) % 2 === 0;
+    const tgt = targets.find(m => m.to === i);
+    const cls = ['sq', dark ? 'd' : '', last && (last.from === i || last.to === i) ? 'last' : '',
+      S.sel === i ? 'sel' : '', i === kingChk ? 'chk' : '', tgt ? (p || tgt.flag === 'e' ? 'ring' : 'dot') : ''].join(' ');
+    const label = Horde.name(i) + (p ? ', ' + (p === p.toUpperCase() ? 'white ' : 'black ') + NAMES[p.toLowerCase()] : '');
+    html += `<button class="${cls}" data-i="${i}" aria-label="${label}">${p ? pieceSvg(p) : ''}` +
+      (row === 7 ? `<i class="f">${'abcdefgh'[f]}</i>` : '') + (col === 0 ? `<i class="r">${r + 1}</i>` : '') + `</button>`;
+  }
+  $('#board').innerHTML = html;
+
+  // forces
+  let wn = 0, bn = 0;
+  for (const p of b) if (p) (p === p.toUpperCase() ? wn++ : bn++);
+  $('#hn').textContent = wn; $('#an').textContent = bn;
+  $('#hb').style.width = Math.min(100, wn / 36 * 100) + '%';
+  $('#ab').style.width = Math.min(100, bn / 16 * 100) + '%';
+
+  // status line
+  const side = c => c === 'w' ? 'Horde (white)' : 'Army (black)';
+  let head, sub = '';
+  if (st.over) {
+    head = st.winner ? side(st.winner) + ' wins' : 'Draw';
+    sub = st.reason + '.';
+  } else if (S.mode === 'ai') {
+    head = S.waiting ? 'Ready when you are' : S.thinking ? 'Computer is thinking…' : g.turn === S.human ? 'Your move' : 'Computer to move';
+    sub = 'You play the ' + side(S.human).toLowerCase() + '.' + (S.waiting ? ' Press Start game and the computer moves first.' : '');
+  } else if (S.mode === 'online') {
+    if (!S.room) head = 'Not connected';
+    else if (!S.started) head = 'Waiting for opponent…';
+    else head = g.turn === S.myColor ? 'Your move' : 'Opponent to move';
+    if (S.myColor) sub = 'You play the ' + side(S.myColor).toLowerCase() + '.';
+  } else {
+    head = side(g.turn) + ' to move';
+  }
+  if (st.check && !st.over) sub = 'Black is in check. ' + sub;
+  $('#status').textContent = head;
+  $('#sub').textContent = sub;
+
+  // moves list
+  let mv = '';
+  g.log.forEach((e, k) => {
+    if (k % 2 === 0) mv += `<span class="n">${k / 2 + 1}.</span>`;
+    mv += `<span class="${k === g.log.length - 1 ? 'cur' : ''}"></span>`;
+  });
+  const box = $('#moves');
+  box.innerHTML = mv;
+  const cells = box.querySelectorAll('span:not(.n)');
+  g.log.forEach((e, k) => { cells[k].textContent = e.san; });
+  box.scrollTop = box.scrollHeight;
+
+  // controls
+  for (const b2 of document.querySelectorAll('.tabs button[data-mode]')) b2.setAttribute('aria-pressed', !S.showStyle && b2.dataset.mode === S.mode);
+  $('#m-style').setAttribute('aria-pressed', !!S.showStyle);
+  $('#p-style').hidden = !S.showStyle;
+  for (const b2 of document.querySelectorAll('#side button')) b2.setAttribute('aria-pressed', b2.dataset.v === S.human);
+  for (const b2 of document.querySelectorAll('#level button')) b2.setAttribute('aria-pressed', b2.dataset.v === S.level);
+  $('#p-ai').hidden = S.mode !== 'ai' || !!S.showStyle;
+  $('#p-online').hidden = S.mode !== 'online' || !!S.showStyle;
+  $('#undo').hidden = S.mode === 'online';
+  $('#resign').hidden = st.over || !g.log.length && S.mode !== 'online' || (S.mode === 'online' && !S.started);
+  $('#new').textContent = S.mode === 'online' ? (S.room && st.over ? 'Rematch' : 'Leave game') : S.waiting ? 'Start game' : 'New game';
+  $('#new').hidden = S.mode === 'online' && !S.room;
+  $('#undo').disabled = !g.log.length || S.thinking;
+  $('#lobby').hidden = !!S.room;
+  $('#room').hidden = !S.room;
+  $('#roomCode').textContent = S.room || '';
+
+  // overlay
+  const over = $('#over'), ob = $('#overBox');
+  if (S.promo) {
+    const c = S.game.turn;
+    ob.innerHTML = '<h2>Promote to</h2><div class="promo">' + 'qrbn'.split('').map(x =>
+      `<button data-p="${x}" aria-label="${NAMES[x]}">${pieceSvg(c === 'w' ? x.toUpperCase() : x)}</button>`).join('') +
+      '</div><div class="row"><button id="cancelPromo">Cancel</button></div>';
+    over.classList.add('on');
+  } else if (st.over && !S.dismissed) {
+    ob.innerHTML = `<h2></h2><p></p><div class="row"><button class="go" id="again"></button><button id="review">See board</button></div>`;
+    ob.querySelector('h2').textContent = $('#status').textContent;
+    ob.querySelector('p').textContent = st.reason + '.';
+    ob.querySelector('#again').textContent = S.mode === 'online' ? 'Rematch' : 'Play again';
+    over.classList.add('on');
+  } else over.classList.remove('on');
+  if (S.anim) { const a = S.anim; S.anim = null; animate(a); }
+}
+
+/* ---------- moves ---------- */
+function onSquare(i) {
+  if (!myTurn()) return;
+  const g = S.game, p = g.s.b[i];
+  if (S.sel !== null) {
+    const ms = g.moves().filter(m => m.from === S.sel && m.to === i);
+    if (ms.length) {
+      if (ms.length > 1) { S.promo = ms; draw(); return; }
+      play(ms[0]); return;
+    }
+  }
+  S.sel = p && Horde.color(p) === g.turn && S.sel !== i ? i : null;
+  draw();
+}
+
+function play(m, dragged) {
+  S.sel = null; S.promo = null; S.waiting = false;
+  if (S.mode === 'online') { S.skipAnim = dragged ? Horde.toUci(m) : null; send({t:'move', uci: Horde.toUci(m)}); draw(); return; }
+  const e = S.game.move(m);
+  S.anim = dragged ? null : e;
+  after();
+}
+
+/* slide a piece from its old square to its new one */
+function animate(m) {
+  if (!style.anim || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const pairs = [[m.from, m.to]];
+  if (m.flag === 'k') pairs.push([63, 61]);
+  if (m.flag === 'q') pairs.push([56, 59]);
+  for (const [a, b] of pairs) {
+    const A = sqEl(a), B = sqEl(b), svg = B && B.querySelector('svg');
+    if (!A || !svg) continue;
+    const ra = A.getBoundingClientRect(), rb = B.getBoundingClientRect();
+    B.style.zIndex = 3;
+    svg.style.transition = 'none';
+    svg.style.transform = `translate(${ra.left - rb.left}px,${ra.top - rb.top}px)`;
+    svg.getBoundingClientRect();
+    svg.style.transition = 'transform .24s cubic-bezier(.2,.8,.3,1)';
+    svg.style.transform = '';
+    svg.addEventListener('transitionend', () => { B.style.zIndex = ''; }, {once: true});
+  }
+}
+
+function after() {
+  S.dismissed = false;
+  save();
+  draw();
+  maybeAI();
+}
+function maybeAI() {
+  if (view === 'game' && S.mode === 'ai' && !S.waiting && !S.thinking && !S.game.status().over && S.game.turn !== S.human) computer();
+}
+
+function computer() {
+  const tok = ++S.token;
+  S.thinking = true;
+  draw();
+  setTimeout(() => {
+    if (tok !== S.token) return;
+    const m = AI.best(S.game.s, S.level);
+    S.thinking = false;
+    if (tok !== S.token) return;
+    if (m) S.anim = S.game.move(m);
+    after();
+  }, 280);
+}
+
+function newGame(wait) {
+  S.token++; S.thinking = false; S.sel = null; S.promo = null; S.dismissed = false;
+  S.waiting = !!wait && S.mode === 'ai' && S.human === 'b';
+  S.game = new Horde.Game();
+  S.flip = S.mode === 'ai' ? S.human === 'b' : S.flip;
+  after();
+}
+
+/* ---------- online (talks to a server you host) ---------- */
+function send(o) { if (S.ws && S.ws.readyState === 1) S.ws.send(JSON.stringify(o)); }
+function netMsg(t) { $('#netMsg').textContent = t; }
+
+function connect(first) {
+  let url = $('#srv').value.trim();
+  if (!url) { netMsg('Enter your server address first, for example wss://your-server.example.com'); return; }
+  if (!/^wss?:\/\//.test(url)) url = (location.protocol === 'http:' ? 'ws://' : 'wss://') + url;
+  S.srv = url; save();
+  try { S.ws && S.ws.close(); } catch (e) {}
+  netMsg('Connecting…');
+  let ws;
+  try { ws = new WebSocket(url); } catch (e) { netMsg('That address doesn’t look right.'); return; }
+  S.ws = ws;
+  const timer = setTimeout(() => { if (ws.readyState !== 1) { try { ws.close(); } catch (e) {} } }, 8000);
+  ws.onopen = () => { clearTimeout(timer); send(first); };
+  ws.onerror = () => {};
+  ws.onclose = () => {
+    clearTimeout(timer);
+    if (S.ws !== ws) return;
+    S.ws = null;
+    if (S.room) { netMsg('Disconnected from the server.'); S.room = null; S.started = false; }
+    else netMsg('Couldn’t reach the server. Check the address and that your server is running. Online play can’t connect from inside the claude.ai preview.');
+    draw();
+  };
+  ws.onmessage = ev => {
+    let d; try { d = JSON.parse(ev.data); } catch (e) { return; }
+    if (d.t === 'created') { S.room = d.room; S.myColor = d.color; S.started = false; S.game = new Horde.Game(); S.flip = d.color === 'b'; netMsg('Send this code to your opponent.'); }
+    else if (d.t === 'start') { S.room = d.room; S.myColor = d.color; S.started = true; S.dismissed = false; S.game = Horde.Game.fromMoves(d.moves || []); S.flip = d.color === 'b'; netMsg('Game on. Good luck!'); }
+    else if (d.t === 'move') { const mv = S.game.move(d.uci); S.anim = mv && mv.uci !== S.skipAnim ? mv : null; S.skipAnim = null; S.dismissed = false; }
+    else if (d.t === 'over') { S.game.result = {winner: d.winner, reason: d.reason}; S.dismissed = false; }
+    else if (d.t === 'left') { netMsg('Your opponent left the game.'); }
+    else if (d.t === 'rematch-asked') { netMsg('Your opponent wants a rematch. Press Rematch to accept.'); }
+    else if (d.t === 'error') { netMsg(d.msg || 'The server refused that.'); }
+    draw();
+  };
+}
+
+function leave() {
+  try { S.ws && S.ws.close(); } catch (e) {}
+  S.ws = null; S.room = null; S.started = false; S.myColor = null;
+  S.game = new Horde.Game();
+  netMsg('Online play needs a game server you host. Enter its address, then create a game and send the code to a friend.');
+  draw();
+}
+
+/* ---------- events ---------- */
+$('#board').addEventListener('click', e => { const s = e.target.closest('.sq'); if (s && e.detail === 0) onSquare(+s.dataset.i); });
+
+/* ---------- drag and drop (mouse, pen, touch) ---------- */
+let drag = null;
+const sqEl = i => $('#board').querySelector(`[data-i="${i}"]`);
+$('#board').addEventListener('pointerdown', e => {
+  const s = e.target.closest('.sq');
+  if (!s || e.button > 0 || drag) return;
+  if (!myTurn()) return;
+  const i = +s.dataset.i, g = S.game, p = g.s.b[i];
+  if (S.sel !== null && S.sel !== i) {
+    const ms = g.moves().filter(m => m.from === S.sel && m.to === i);
+    if (ms.length) {
+      e.preventDefault();
+      if (ms.length > 1) { S.promo = ms; draw(); } else play(ms[0]);
+      return;
+    }
+  }
+  if (!p || Horde.color(p) !== g.turn) { if (S.sel !== null) { S.sel = null; draw(); } return; }
+  e.preventDefault();
+  const was = S.sel === i;
+  S.sel = i;
+  draw();
+  const r = sqEl(i).getBoundingClientRect();
+  drag = { i, was, x0: e.clientX, y0: e.clientY, size: r.width, moved: false, ghost: null, id: e.pointerId, over: null };
+  try { $('#board').setPointerCapture(e.pointerId); } catch (err) {}
+});
+$('#board').addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  if (!drag.moved) {
+    if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 5) return;
+    drag.moved = true;
+    const gh = document.createElement('div');
+    gh.className = 'ghost';
+    gh.style.width = gh.style.height = drag.size * 1.12 + 'px';
+    gh.innerHTML = pieceSvg(S.game.s.b[drag.i]);
+    document.body.appendChild(gh);
+    drag.ghost = gh;
+    sqEl(drag.i).classList.add('lift');
+  }
+  drag.ghost.style.transform = `translate(${e.clientX - drag.size * .56}px,${e.clientY - drag.size * .62}px)`;
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  const sq = el && el.closest ? el.closest('#board .sq') : null;
+  const o = sq ? +sq.dataset.i : null;
+  if (o !== drag.over) {
+    const h = $('#board .hov'); if (h) h.classList.remove('hov');
+    if (sq) sq.classList.add('hov');
+    drag.over = o;
+  }
+});
+function endDrag(e, cancel) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag;
+  drag = null;
+  if (d.ghost) d.ghost.remove();
+  if (!d.moved) { if (d.was) { S.sel = null; draw(); } return; }
+  const el = cancel ? null : document.elementFromPoint(e.clientX, e.clientY);
+  const sq = el && el.closest ? el.closest('#board .sq') : null;
+  const to = sq ? +sq.dataset.i : -1;
+  const ms = S.game.moves().filter(m => m.from === d.i && m.to === to);
+  if (ms.length > 1) { S.promo = ms; draw(); }
+  else if (ms.length) play(ms[0], true);
+  else draw(); // dropped somewhere illegal: snap back, keep the piece selected
+}
+$('#board').addEventListener('pointerup', e => endDrag(e, false));
+$('#board').addEventListener('pointercancel', e => endDrag(e, true));
+$('#board').addEventListener('contextmenu', e => e.preventDefault());
+$('#overBox').addEventListener('click', e => {
+  const p = e.target.closest('[data-p]');
+  if (p && S.promo) { play(S.promo.find(m => m.promo === p.dataset.p)); return; }
+  if (e.target.id === 'cancelPromo') { S.promo = null; S.sel = null; draw(); }
+  if (e.target.id === 'again') { S.mode === 'online' ? send({t:'rematch'}) : newGame(); }
+  if (e.target.id === 'review') { S.dismissed = true; draw(); }
+});
+document.querySelectorAll('.tabs button[data-mode]').forEach(b => b.onclick = () => {
+  const wasStyle = S.showStyle;
+  S.showStyle = false;
+  if (S.mode === b.dataset.mode) { if (wasStyle) draw(); return; }
+  if (S.mode === 'online') leave();
+  S.mode = b.dataset.mode;
+  if (S.mode === 'online') { S.game = new Horde.Game(); S.token++; S.thinking = false; draw(); }
+  else newGame(true);
+});
+document.querySelectorAll('#side button').forEach(b => b.onclick = () => { if (S.human !== b.dataset.v) { S.human = b.dataset.v; newGame(true); } });
+document.querySelectorAll('#level button').forEach(b => b.onclick = () => { S.level = b.dataset.v; save(); draw(); });
+$('#new').onclick = () => {
+  if (S.mode !== 'online') {
+    if (S.waiting) { S.waiting = false; draw(); maybeAI(); return; }
+    return newGame();
+  }
+  if (S.game.status().over) send({t:'rematch'}); else leave();
+};
+$('#undo').onclick = () => {
+  const g = S.game;
+  S.token++; S.thinking = false; S.sel = null; S.promo = null;
+  g.undo();
+  if (S.mode === 'ai' && g.turn !== S.human) g.undo();
+  after();
+};
+$('#m-style').onclick = () => { S.showStyle = !S.showStyle; draw(); };
+$('#sets').addEventListener('click', e => { const b = e.target.closest('[data-set]'); if (b) { style.set = b.dataset.set; applyStyle(); draw(); } });
+$('#boards').addEventListener('click', e => { const b = e.target.closest('[data-board]'); if (b) { style.board = b.dataset.board; applyStyle(); } });
+$('#o-dots').onchange = e => { style.dots = e.target.checked; applyStyle(); };
+$('#o-coords').onchange = e => { style.coords = e.target.checked; applyStyle(); };
+$('#o-anim').onchange = e => { style.anim = e.target.checked; applyStyle(); };
+applyStyle();
+$('#flip').onclick = () => { S.flip = !S.flip; draw(); };
+let resignArm = 0, resignTimer;
+$('#resign').onclick = () => {
+  const b = $('#resign');
+  if (Date.now() > resignArm) {
+    resignArm = Date.now() + 3000;
+    b.textContent = 'Tap again to resign';
+    clearTimeout(resignTimer);
+    resignTimer = setTimeout(() => { b.textContent = 'Resign'; }, 3000);
+    return;
+  }
+  resignArm = 0; clearTimeout(resignTimer); b.textContent = 'Resign';
+  if (S.mode === 'online') { send({t:'resign'}); return; }
+  S.token++; S.thinking = false; S.sel = null; S.promo = null;
+  S.game.resign(S.mode === 'ai' ? S.human : S.game.turn);
+  after();
+};
+$('#create').onclick = () => connect({t:'create'});
+$('#join').onclick = () => {
+  const c = $('#code').value.trim().toUpperCase();
+  if (!c) { netMsg('Type the game code your friend sent you.'); return; }
+  connect({t:'join', room:c});
+};
+$('#srv').value = S.srv || (/^https?:$/.test(location.protocol) && !/claude/.test(location.hostname) ? (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host : '');
+
+/* ---------- home screen and setup ---------- */
+const VARIANTS = [
+  {id:'horde', name:'Horde', icons:'PPPPn', live:true, desc:'Thirty-six pawns and no king against a full army. White wins by checkmate; Black wins by wiping out every pawn.'},
+  {id:'koth', name:'King of the Hill', icons:'K', desc:'Win by checkmate, or by marching your king onto one of the four centre squares.'},
+  {id:'three', name:'Three-Check', icons:'Q', desc:'Normal chess, except that giving check three times wins the game.'},
+  {id:'atomic', name:'Atomic', icons:'N', desc:'Every capture explodes, wiping out the pieces on the squares around it.'},
+  {id:'c960', name:'Chess960', icons:'R', desc:'The back row is shuffled at the start, so every game begins from a new position.'},
+  {id:'anti', name:'Antichess', icons:'B', desc:'Captures are forced, and the first side to lose all of its pieces wins.'}
+];
+function drawHome() {
+  const b = new Horde.Game().s.b;
+  let h = '';
+  for (let r = 7; r >= 0; r--) for (let f = 0; f < 8; f++) { const p = b[r * 8 + f]; h += `<div class="${(r + f) % 2 === 0 ? 'd' : ''}">${p ? pieceSvg(p) : ''}</div>`; }
+  $('#heroBoard').innerHTML = h;
+  const cont = S.mode !== 'online' && S.game.log.length > 0 && !S.game.status().over;
+  $('#heroCont').hidden = !cont;
+  $('#vgrid').innerHTML = VARIANTS.map(v => `<article class="vcard${v.live ? '' : ' soon'}">
+    <div class="vicons">${v.icons.split('').map(x => pieceSvg(x)).join('')}</div>
+    <h3>${v.name}</h3><p>${v.desc}</p>
+    ${v.live ? `<div class="row"><button class="go" data-play="${v.id}">Play</button>${cont ? '<button data-cont="1">Continue game</button>' : ''}</div>` : '<span class="tag">Coming soon</span>'}
+  </article>`).join('');
+}
+let view = 'home';
+function route() {
+  const g = location.hash === '#horde';
+  if (!g && view === 'game') { S.token++; S.thinking = false; if (S.mode === 'online') leave(); }
+  view = g ? 'game' : 'home';
+  $('#home').hidden = g;
+  $('#gameView').hidden = !g;
+  $('.tabs').hidden = !g;
+  $('.brand .var').hidden = !g;
+  $('#setup').hidden = true;
+  if (g) { draw(); maybeAI(); } else drawHome();
+  window.scrollTo(0, 0);
+}
+const su = {};
+function openSetup() {
+  Object.assign(su, {mode: S.mode === 'online' ? 'ai' : S.mode, human: S.human, level: S.level});
+  drawSetup();
+  $('#setup').hidden = false;
+  $('#su-start').focus();
+}
+function drawSetup() {
+  [['#su-mode', 'mode'], ['#su-side', 'human'], ['#su-level', 'level']].forEach(([id, k]) =>
+    document.querySelectorAll(id + ' button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === su[k])));
+  $('#su-ai').hidden = su.mode !== 'ai';
+  $('#su-note').textContent = su.mode === 'ai'
+    ? (su.human === 'b' ? 'You command the army. Once you start, the computer’s horde moves first.' : 'You command the horde, and you move first.')
+    : su.mode === 'local' ? 'Two players share this device and take turns.'
+    : 'You’ll need the address of a game server you host. You can create a game or join one with a code.';
+}
+[['#su-mode', 'mode'], ['#su-side', 'human'], ['#su-level', 'level']].forEach(([id, k]) =>
+  $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { su[k] = b.dataset.v; drawSetup(); } }));
+$('#su-cancel').onclick = () => { $('#setup').hidden = true; };
+$('#setup').addEventListener('click', e => { if (e.target.id === 'setup') $('#setup').hidden = true; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#setup').hidden) $('#setup').hidden = true; });
+$('#su-start').onclick = () => {
+  S.mode = su.mode; S.human = su.human; S.level = su.level; S.showStyle = false;
+  S.token++; S.thinking = false; S.sel = null; S.promo = null; S.dismissed = false; S.waiting = false;
+  S.game = new Horde.Game();
+  S.flip = S.mode === 'ai' && S.human === 'b';
+  save();
+  if (location.hash === '#horde') route(); else location.hash = 'horde';
+};
+$('#vgrid').addEventListener('click', e => {
+  if (e.target.closest('[data-play]')) openSetup();
+  else if (e.target.closest('[data-cont]')) location.hash = 'horde';
+});
+$('#heroPlay').onclick = openSetup;
+$('#heroCont').onclick = () => { location.hash = 'horde'; };
+window.addEventListener('hashchange', route);
+
+function start(data) {
+  if (data && data.moves) {
+    S.mode = data.mode === 'online' ? 'ai' : data.mode || S.mode;
+    S.human = data.human || S.human; S.level = data.level || S.level;
+    S.game = Horde.Game.fromMoves(data.moves);
+    S.flip = S.mode === 'ai' && S.human === 'b';
+  }
+  // a fresh game never starts on its own: the player presses Start game
+  if (!S.game.log.length) S.waiting = S.mode === 'ai' && S.human === 'b';
+  save();
+  route();
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
